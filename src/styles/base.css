@@ -1147,3 +1147,12 @@ button.smc-day { border: 0; background: none; padding: 0; width: 100%; font-fami
 .jj-cf-cap { align-items: center; justify-content: space-between; }
 .jj-cf-mid { display: flex; gap: 10px; }
 .jj-cf { touch-action: auto; }
+.jj-cf-cap .cal-arrow:disabled { opacity: .3; }
+/* Junk journal มุมมองปี: เล่มของแต่ละเดือน (บลูขอ 27 พ.ย. 2569) */
+.jj-bk { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; display: block; }
+.jj-bk-box { position: relative; display: block; aspect-ratio: 4 / 3; margin: 6px 8px 0 0; }
+.jj-bk-p { position: absolute; inset: 0; transform: translate(calc(var(--k) * 4px), calc(var(--k) * -4px)) rotate(calc(var(--k) * 2deg)); z-index: calc(10 - var(--k)); }
+.jj-bk-p .jj-page { box-shadow: 0 0 0 .5px rgba(0,0,0,.1), 0 3px 8px rgba(0,0,0,.1); }
+.jj-bk-blank { border-radius: 4px; background: #ECECEF; }
+.jj-bk.empty .pf-name { color: #A3A3A9; }
+.jj-bk:disabled { cursor: default; }

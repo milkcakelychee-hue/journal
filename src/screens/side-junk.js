@@ -29,7 +29,7 @@ const R_IC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke
 const TRASH = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7 H19.5"/><path d="M9.5 7 V4.5 H14.5 V7"/><path d="M6.5 7 L7.5 20 H16.5 L17.5 7"/></svg>';
 
 let redraw = () => {};
-export const resetSideJunk = () => { lst.idx = 0; };
+export const resetSideJunk = () => { const t = new Date(); Object.assign(lst, { view: 'month', y: t.getFullYear(), m: t.getMonth(), idx: 0 }); };
 
 // ---------- วาดหน้า (ใช้ทั้งรูปย่อและหน้าแก้) ----------
 // โพสต์อิท 4 สี (บลูขอ 26 พ.ย. 2569)
@@ -63,29 +63,54 @@ function headHtml(pg, editing, live) {
 }
 const pageHtml = (pg, sel = null, editing = null, live = false) => `<div class="jj-page pp-${pg.paper === 'green' ? 'color' : pg.paper || 'cream'}"${pg.paper === 'color' || pg.paper === 'green' ? ` style="--pc:${pg.paperColor || '#8FC58A'}"` : ''}>${headHtml(pg, editing === 'topic', live)}${pg.items.map(it => itemHtml(it, it.id === sel, it.id === editing)).join('')}</div>`;
 
-// รายการหน้า: "เล่ม" = เรียงหมุนเป็นวง (coverflow แบบรูปที่บลูส่ง 27 พ.ย. 2569) · "ตาราง" = รูปย่อเรียงลงมา
-const lst = { view: 'book', idx: 0 };
+// รายการหน้า (บลูขอ 27 พ.ย. 2569): "เดือน" = เล่มหมุนเรียงเป็นวงของเดือนนั้น · "ปี" = เล่มของแต่ละเดือน 2 คอลัมน์ แบบหนึ่งวันหนึ่งภาพ
+const lst = { view: 'month', y: new Date().getFullYear(), m: new Date().getMonth(), idx: 0 };
 const thumbDate = pg => { const t = new Date(pg.createdAt); return `${DAYS_SHORT[t.getDay()]} ${t.getDate()} ${MONTHS_SHORT[t.getMonth()]}`; };
-export function renderSideJunk() {
-  const d = getData(), pages = [...(d.junk || [])].reverse(); // ใหม่สุดก่อน
-  const back = location.hash.split('/')[2] === 'today' ? 'วันนี้' : 'แยกด้าน';
+const inMonth = (pg, y, m) => { const t = new Date(pg.createdAt); return t.getFullYear() === y && t.getMonth() === m; };
+const monthPages = (d, y, m) => (d.junk || []).filter(pg => inMonth(pg, y, m)).reverse(); // ใหม่สุดก่อน
+const MONTHS_FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+
+function monthView(d) {
+  const pages = monthPages(d, lst.y, lst.m);
   lst.idx = Math.min(lst.idx, Math.max(0, pages.length - 1));
+  const nav = `<div class="sm-nav"><button type="button" class="cal-arrow" aria-label="เดือนก่อน" data-jj-mon="-1">${L_IC}</button>
+    <div class="sm-title">${MONTHS_FULL[lst.m]} <span class="pf-total">${be(lst.y)}</span></div>
+    <button type="button" class="cal-arrow" aria-label="เดือนถัดไป" data-jj-mon="1">${R_IC}</button></div>`;
+  if (!pages.length) return `${nav}<div class="ip-empty">เดือนนี้ยังไม่มีหน้า กด + เพื่อเริ่มหน้าใหม่</div>`;
+  return `${nav}<div class="jj-cf" data-jj-cf>${pages.map((pg, i) => `<button type="button" class="jj-cfi" data-jj-cfi="${i}" data-id="${pg.id}" aria-label="หน้า ${thumbDate(pg)}">${pageHtml(pg)}</button>`).join('')}</div>
+    <div class="jj-cf-cap"><button type="button" class="cal-arrow" aria-label="หน้าก่อน" data-jj-cfgo="-1">${L_IC}</button><span class="jj-cf-mid"><span data-jj-cfd>${thumbDate(pages[lst.idx])}</span><span class="jj-cf-n" data-jj-cfn>${lst.idx + 1} / ${pages.length}</span></span><button type="button" class="cal-arrow" aria-label="หน้าถัดไป" data-jj-cfgo="1">${R_IC}</button></div>`;
+}
+
+// ปี: แต่ละเดือนเป็น "เล่ม" กระดาษซ้อนกัน 3 แผ่นจากหน้าล่าสุด · เดือนที่ไม่มีหน้า = เล่มจาง กดไม่ได้
+function yearView(d) {
+  const all = (d.junk || []).filter(pg => new Date(pg.createdAt).getFullYear() === lst.y), t = new Date();
+  const books = MONTHS_FULL.map((name, m) => {
+    const ps = monthPages(d, lst.y, m), future = lst.y * 12 + m > t.getFullYear() * 12 + t.getMonth();
+    const stack = ps.slice(0, 3).reverse().map((pg, j, arr) => `<span class="jj-bk-p" style="--k:${arr.length - 1 - j}">${pageHtml(pg)}</span>`).join('');
+    return `<button type="button" class="jj-bk${ps.length ? '' : ' empty'}" aria-label="${name} ${ps.length} หน้า" ${ps.length ? `data-jj-month="${m}"` : 'disabled'}>
+      <span class="jj-bk-box">${stack || '<span class="jj-bk-p jj-bk-blank" style="--k:0"></span>'}</span>
+      <span class="pf-name">${name}</span><span class="pf-cnt">${future ? 'ยังไม่ถึง' : `${ps.length} หน้า`}</span></button>`;
+  }).join('');
+  return `<div class="sm-nav"><button type="button" class="cal-arrow" aria-label="ปีก่อน" data-jj-yr="-1">${L_IC}</button>
+      <div class="sm-title">${be(lst.y)} <span class="pf-total">· ${all.length} หน้า</span></div>
+      <button type="button" class="cal-arrow" aria-label="ปีถัดไป" data-jj-yr="1">${R_IC}</button></div>
+    <div class="pf-grid">${books}</div>`;
+}
+
+export function renderSideJunk() {
+  const d = getData(), back = location.hash.split('/')[2] === 'today' ? 'วันนี้' : 'แยกด้าน';
   const seg = (id, t) => `<button type="button" class="seg-btn${lst.view === id ? ' on' : ''}" aria-pressed="${lst.view === id}" data-jj-view="${id}">${t}</button>`;
-  const body = !pages.length ? '<div class="ip-empty">ยังไม่มีหน้า กด + เพื่อเริ่มหน้าแรก</div>'
-    : lst.view === 'grid' ? `<div class="jj-grid">${pages.map(pg => `<button type="button" class="jj-thumb" aria-label="เปิดหน้า ${thumbDate(pg)}" data-jj-open="${pg.id}">${pageHtml(pg)}<span class="jj-date">${thumbDate(pg)}</span></button>`).join('')}</div>`
-    : `<div class="jj-cf" data-jj-cf>${pages.map((pg, i) => `<button type="button" class="jj-cfi" data-jj-cfi="${i}" data-id="${pg.id}" aria-label="หน้า ${thumbDate(pg)}">${pageHtml(pg)}</button>`).join('')}</div>
-      <div class="jj-cf-cap"><button type="button" class="cal-arrow" aria-label="หน้าก่อน" data-jj-cfgo="-1">${L_IC}</button><span class="jj-cf-mid"><span data-jj-cfd>${thumbDate(pages[lst.idx])}</span><span class="jj-cf-n" data-jj-cfn>${lst.idx + 1} / ${pages.length}</span></span><button type="button" class="cal-arrow" aria-label="หน้าถัดไป" data-jj-cfgo="1">${R_IC}</button></div>`;
   return `<div class="side">
     <button type="button" class="side-back" data-side-back>${BACK}${back}</button>
     <div class="jj-head"><h1 class="h-page side-title" style="margin:0">Junk journal</h1>
       <button type="button" class="mo-add" aria-label="เพิ่มหน้าใหม่" data-jj-new>${PLUS}</button></div>
-    ${pages.length ? `<div class="seg" style="margin:0">${seg('book', 'เล่ม')}${seg('grid', 'ตาราง')}</div>` : ''}
-    ${body}
+    <div class="seg" style="margin:0">${seg('month', 'เดือน')}${seg('year', 'ปี')}</div>
+    ${lst.view === 'year' ? yearView(d) : monthView(d)}
   </div>`;
 }
 export function mountSideJunk(root, rerender) {
   redraw = rerender;
-  const pages = () => [...(getData().junk || [])].reverse();
+  const pages = () => monthPages(getData(), lst.y, lst.m);
   // วางแต่ละหน้าตามระยะจากหน้ากลาง: กลาง = ตรง · ข้าง ๆ = หมุนเอียงซ้อนกันเป็นวง
   let pos = lst.idx;
   const layout = (anim = true) => {
@@ -101,6 +126,7 @@ export function mountSideJunk(root, rerender) {
     const ps = pages(), i = Math.round(Math.max(0, Math.min(ps.length - 1, pos)));
     const dd = root.querySelector('[data-jj-cfd]'), nn = root.querySelector('[data-jj-cfn]');
     if (dd) dd.textContent = thumbDate(ps[i]); if (nn) nn.textContent = `${i + 1} / ${ps.length}`;
+    root.querySelectorAll('[data-jj-cfgo]').forEach(b => { b.disabled = (+b.dataset.jjCfgo < 0 ? i <= 0 : i >= ps.length - 1); }); // จางเมื่อไปต่อไม่ได้
   };
   const snap = i => { lst.idx = pos = Math.max(0, Math.min(pages().length - 1, i)); layout(); };
   layout(false);
@@ -108,6 +134,9 @@ export function mountSideJunk(root, rerender) {
   root.addEventListener('click', e => {
     if (e.target.closest('[data-jj-new]')) return openEditor(null, rerender);
     const v = e.target.closest('[data-jj-view]'); if (v) { lst.view = v.dataset.jjView; rerender(); return; }
+    const mo = e.target.closest('[data-jj-mon]'); if (mo) { const n = lst.m + Number(mo.dataset.jjMon); lst.y += Math.floor(n / 12); lst.m = (n + 12) % 12; lst.idx = 0; rerender(); return; }
+    const yr = e.target.closest('[data-jj-yr]'); if (yr) { lst.y += Number(yr.dataset.jjYr); rerender(); return; }
+    const bk = e.target.closest('[data-jj-month]'); if (bk) { lst.view = 'month'; lst.m = +bk.dataset.jjMonth; lst.idx = 0; rerender(); return; }
     const cg = e.target.closest('[data-jj-cfgo]'); if (cg) { snap(lst.idx + Number(cg.dataset.jjCfgo)); return; }
     const ci = e.target.closest('[data-jj-cfi]');
     if (ci) { const i = +ci.dataset.jjCfi; if (i !== lst.idx) snap(i); else openEditor(ci.dataset.id, rerender); return; }
@@ -137,7 +166,7 @@ async function prepImage(file) {
 
 // ---------- หน้าแก้ (เต็มจอ ไม่ใช่ sheet) ----------
 function openEditor(id, onDone) {
-  if (!id) lst.idx = 0; // หน้าใหม่ = อยู่หน้าแรกของเล่ม
+  if (!id) { const t = new Date(); Object.assign(lst, { view: 'month', y: t.getFullYear(), m: t.getMonth(), idx: 0 }); } // หน้าใหม่ = หน้าแรกของเล่มเดือนนี้
   const d = getData(), old = id ? d.junk.find(p => p.id === id) : null;
   const pg = old ? structuredClone(old) : { id: newId(), createdAt: Date.now(), items: [] };
   let sel = null;
