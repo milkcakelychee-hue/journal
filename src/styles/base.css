@@ -1156,3 +1156,14 @@ button.smc-day { border: 0; background: none; padding: 0; width: 100%; font-fami
 .jj-bk-blank { border-radius: 4px; background: #ECECEF; }
 .jj-bk.empty .pf-name { color: #A3A3A9; }
 .jj-bk:disabled { cursor: default; }
+/* Habit: แถบ 7 วันติ๊กย้อนหลัง (บลูขอ 3 ธ.ค. 2569) */
+.hb-wk { padding-bottom: 0; }
+.hb-wkh { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-family: var(--font-head); font-size: 15px; font-weight: 500; }
+.hb-wkh .cal-arrow:disabled { opacity: .3; }
+button.wk-day { border: 0; font: inherit; color: inherit; cursor: pointer; }
+button.wk-day:disabled { opacity: .35; cursor: default; }
+.wk-day.is-today .wk-num { text-decoration: underline; text-underline-offset: 3px; }
+button.wk-day:not(.today) { background: none; }
+.hb-wk .wk-day { color: var(--ink); }
+.hb-wk .wk-day.past:not(.today) { color: #A3A3A9; } /* วันที่ผ่านมา = จาง แต่ยังกดได้ */
+.hb-wk button.wk-day:disabled { color: #D1D1D6; opacity: 1; }

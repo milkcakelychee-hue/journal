@@ -16,8 +16,9 @@ const FLAME = c => `<svg width="14" height="14" viewBox="0 0 24 24" fill="${c}" 
 export const HABIT_COLORS = ['#D9675F', '#E58F88', '#E487B4', '#9C86D6', '#6F7BD8', '#6C9BD1', '#5DADE2', '#7D8A9B', '#5FBDB6', '#4F9A6E', '#7DBE78', '#A6C35A', '#D9BC3C', '#EBA463', '#A9805E', '#B5A48E']; // เรียงตามโทนสี (16 สี) // แถวที่ 2 (บลูขอเพิ่ม 22 พ.ย. 2569)
 export const light = c => tint(c, 0.72); // สีอ่อน = ไม่สำเร็จ
 
-const st = { view: 'month', y: 0, m: 0, yn: {} }; // yn[habitId] = { m: เดือนที่เปิด, more: ดูทั้งเดือน }
-export function resetSideHabit() { const t = new Date(); Object.assign(st, { view: 'month', y: t.getFullYear(), m: t.getMonth() }); }
+const st = { view: 'month', y: 0, m: 0, yn: {}, day: null }; // day = วันที่เลือกในแถบ 7 วัน (ติ๊กย้อนหลังได้ · บลูขอ 3 ธ.ค. 2569)
+const selDay = () => st.day || todayKey(); // yn[habitId] = { m: เดือนที่เปิด, more: ดูทั้งเดือน }
+export function resetSideHabit() { const t = new Date(); Object.assign(st, { view: 'month', y: t.getFullYear(), m: t.getMonth(), day: null }); }
 resetSideHabit();
 
 // วันที่ต้องทำ (ก่อนวันเริ่ม = ไม่ต้องทำ)
@@ -39,10 +40,10 @@ const NOTE_IC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" str
 // โน้ตสั้น ๆ ของวันนี้ (100 ตัวอักษร) · ลบข้อความจนว่าง = ไม่มีโน้ต
 function openHabitNote(id, onSaved) {
   const h = getData().habits.find(x => x.id === id); if (!h) return;
-  const k = todayKey(), dt = fromKey(k);
+  const k = selDay(), dt = fromKey(k);
   let note = noteOf(getData(), h, k);
   openSheet({
-    title: `โน้ตวันนี้ · ${DAYS_SHORT[dt.getDay()]} ${dt.getDate()} ${MONTHS_SHORT[dt.getMonth()]}`,
+    title: `${k === todayKey() ? 'โน้ตวันนี้' : 'โน้ต'} · ${DAYS_SHORT[dt.getDay()]} ${dt.getDate()} ${MONTHS_SHORT[dt.getMonth()]}`,
     body: () => `<div class="hb-ns">${esc(h.name)}</div><label class="pa-note" style="margin-top:8px"><span class="pa-nl">โน้ตสั้น ๆ</span><textarea maxlength="100" rows="3" aria-label="โน้ตสั้น ๆ" data-hn-text>${esc(note)}</textarea><span class="pa-cnt" data-hn-cnt>${note.length}/100</span></label>
       <button type="button" class="btn-primary" style="margin-top:16px" data-hn-nsave>บันทึก</button>`,
     mount(el, close) {
@@ -84,7 +85,7 @@ export function streak(d, h) {
 }
 
 function card(d, h) {
-  const { y, m } = st, ws = d.settings.weekStart, tk = todayKey(), c = h.color, lt = light(c);
+  const { y, m } = st, ws = d.settings.weekStart, tk = todayKey(), sk = selDay(), c = h.color, lt = light(c);
   const n = new Date(y, m + 1, 0).getDate(), off = (new Date(y, m, 1).getDay() - ws + 7) % 7;
   let due = 0, ok = 0, cells = '<span></span>'.repeat(off);
   for (let i = 1; i <= n; i++) {
@@ -92,21 +93,21 @@ function card(d, h) {
     if (!isDue(h, k)) { cells += '<span class="hb-c"></span>'; continue; }
     due++;
     const dn = done(d, h, k); if (dn) ok++;
-    const ring = k === tk ? ' today' : '';
+    const ring = k === sk ? ' today' : '';
     cells += k > tk || (weekly(h) && k < tk && !dn) ? '<span class="hb-c fut"></span>'
       : k === tk && !dn ? `<span class="hb-c${ring}" style="border:1.5px solid ${c}"></span>`
       : `<span class="hb-c${ring}" style="background:${dn ? c : MISS(c)}"></span>`;
   }
   const quit = h.type === 'quit', s = streak(d, h), unit = weekly(h) ? 'สัปดาห์' : (h.freq?.kind || 'daily') === 'daily' ? 'วัน' : 'ครั้ง';
   if (weekly(h)) due = monthTarget(h, y, m);
-  const todayDue = isDue(h, tk), todayDone = done(d, h, tk);
-  const lab = quit ? 'วันนี้ไม่ได้ทำ' : 'ทำวันนี้แล้ว';
+  const todayDue = isDue(h, sk), todayDone = done(d, h, sk), isT = sk === tk;
+  const lab = quit ? (isT ? 'วันนี้ไม่ได้ทำ' : 'วันนั้นไม่ได้ทำ') : (isT ? 'ทำวันนี้แล้ว' : 'ทำวันนั้นแล้ว');
   return `<div class="hb-card" data-hb-edit="${h.id}">
     <div class="hb-l"><span class="hb-st" style="color:${c}">${FLAME(c)}${quit ? `เลิกได้แล้ว ${s} วัน` : `ติดต่อกัน ${s} ${unit}`}</span>
       <span class="hb-name">${esc(h.name)}</span><span class="hb-fq">${freqLabel(h, y, m)}</span>
-      ${noteOf(d, h, tk) ? `<span class="hb-note">${esc(noteOf(d, h, tk))}</span>` : ''}
+      ${noteOf(d, h, sk) ? `<span class="hb-note">${esc(noteOf(d, h, sk))}</span>` : ''}
       <span class="hb-cnt">${quit ? 'เลิกได้แล้ว' : 'ทำแล้ว'} ${ok}/${due} วัน · ${MONTHS_SHORT[m]}</span></div>
-    <div class="hb-r"><span class="hb-rt">${hasNotes(d, h) ? `<button type="button" class="hb-nb${noteOf(d, h, tk) ? ' on' : ''}" aria-label="โน้ตวันนี้ของ ${esc(h.name)}" data-hb-note="${h.id}">${NOTE_IC}</button>` : ''}${todayDue ? `<button type="button" class="hb-chk" role="checkbox" aria-checked="${todayDone}" aria-label="${esc(h.name)} ${lab}" data-hb-toggle="${h.id}">${todayDone ? `<span class="on" style="background:${c}">${CHECK}</span>` : '<span></span>'}</button>` : '<span class="hb-chk-sp"></span>'}</span>
+    <div class="hb-r"><span class="hb-rt">${hasNotes(d, h) ? `<button type="button" class="hb-nb${noteOf(d, h, sk) ? ' on' : ''}" aria-label="โน้ตของ ${esc(h.name)}" data-hb-note="${h.id}">${NOTE_IC}</button>` : ''}${todayDue ? `<button type="button" class="hb-chk" role="checkbox" aria-checked="${todayDone}" aria-label="${esc(h.name)} ${lab}" data-hb-toggle="${h.id}">${todayDone ? `<span class="on" style="background:${c}">${CHECK}</span>` : '<span></span>'}</button>` : '<span class="hb-chk-sp"></span>'}</span>
       <div class="hb-grid" role="img" aria-label="${quit ? 'เลิกได้แล้ว' : 'ทำแล้ว'} ${ok}/${due} วัน เดือน${MONTHS[m]}">${cells}</div></div>
   </div>`;
 }
@@ -168,6 +169,19 @@ function yearSection(d, type, title) {
   return `<div class="hb-sh"><h2>${title}</h2><span>${list.length} นิสัย</span></div>${list.map(h => yearCard(d, h)).join('')}`;
 }
 
+// แถบ 7 วันแบบหน้าวันนี้: แตะวันที่ผ่านมาเพื่อติ๊กย้อนหลัง · ‹ › เลื่อนสัปดาห์ (ไปเกินสัปดาห์นี้ไม่ได้)
+function weekBar(d) {
+  const tk = todayKey(), sk = selDay(), ws = d.settings.weekStart, s0 = fromKey(sk);
+  const start = addDays(s0, -((s0.getDay() - ws + 7) % 7)), days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  const nextOk = toKey(addDays(start, 7)) <= tk;
+  return `<section class="wk hb-wk"><div class="hb-wkh"><button type="button" class="cal-arrow" aria-label="สัปดาห์ก่อน" data-hb-wk="-1">${L}</button>
+    <span>${sk === tk ? 'วันนี้' : `${DAYS_SHORT[s0.getDay()]} ${s0.getDate()} ${MONTHS_SHORT[s0.getMonth()]}`}</span>
+    <button type="button" class="cal-arrow" aria-label="สัปดาห์ถัดไป" data-hb-wk="1"${nextOk ? '' : ' disabled'}>${R}</button></div>
+    <div class="wk-row">${days.map(t => { const k = toKey(t), fut = k > tk;
+      return `<button type="button" class="wk-day${k === sk ? ' today' : ''}${k < tk ? ' past' : ''}${k === tk && k !== sk ? ' is-today' : ''}" aria-pressed="${k === sk}" aria-label="${DAYS_SHORT[t.getDay()]} ${t.getDate()} ${MONTHS[t.getMonth()]}"${fut ? ' disabled' : ` data-hb-day="${k}"`}>
+        <span class="wk-dn">${DAYS_SHORT[t.getDay()]}</span><span class="wk-num">${t.getDate()}</span><span class="wk-dot"></span></button>`; }).join('')}</div></section>`;
+}
+
 export function renderSideHabit() {
   const d = getData();
   const seg = id => `<button type="button" class="seg-btn${st.view === id ? ' on' : ''}" aria-pressed="${st.view === id}" data-hb-view="${id}">${id === 'month' ? 'เดือน' : 'ปี'}</button>`;
@@ -175,7 +189,7 @@ export function renderSideHabit() {
     <button type="button" class="side-back" data-side-back>${BACK}${location.hash.split('/')[2] === 'today' ? 'วันนี้' : 'แยกด้าน'}</button>
     <div class="hb-titlebar"><h1 class="h-page">Habit</h1><button type="button" class="hb-add" aria-label="สร้าง Habit" data-hb-new>${PLUS}</button></div>
     <div class="seg" style="margin:0">${seg('month')}${seg('year')}</div>
-    ${st.view === 'month' ? `<div class="sm-nav"><button type="button" class="cal-arrow" aria-label="เดือนก่อน" data-hb-month="-1">${L}</button>
+    ${st.view === 'month' ? `${weekBar(d)}<div class="sm-nav"><button type="button" class="cal-arrow" aria-label="เดือนก่อน" data-hb-month="-1">${L}</button>
       <div class="sm-title">${MONTHS[st.m]} <span style="color:var(--muted)">${st.y + 543}</span></div>
       <button type="button" class="cal-arrow" aria-label="เดือนถัดไป" data-hb-month="1">${R}</button></div>
     <div class="hb-leg"><span><i style="background:#6C9BD1"></i>สำเร็จ</span><span><i style="background:${MISS('#6C9BD1')}"></i>ไม่สำเร็จ</span><span><i class="fut"></i>ยังมาไม่ถึง</span><span>ช่องว่าง = ไม่ต้องทำ</span></div>
@@ -202,6 +216,12 @@ export function mountSideHabit(root, rerender) {
     if (e.target.closest('.yn-box')) return; // แตะพื้นที่โน้ตไม่เปิดแผ่นแก้นิสัย
     const ed = e.target.closest('[data-hb-edit]');
     if (ed && !e.target.closest('[data-hb-toggle]')) { openHabitSheet(rerender, ed.dataset.hbEdit); return; }
+    const dd0 = e.target.closest('[data-hb-day],[data-hb-wk]');
+    if (dd0) {
+      if (dd0.dataset.hbWk) { const t = addDays(fromKey(selDay()), 7 * Number(dd0.dataset.hbWk)); st.day = toKey(t) > todayKey() ? null : toKey(t); }
+      else st.day = dd0.dataset.hbDay === todayKey() ? null : dd0.dataset.hbDay;
+      const t = fromKey(selDay()); st.y = t.getFullYear(); st.m = t.getMonth(); rerender(); return;
+    }
     const b = e.target.closest('[data-hb-view],[data-hb-month],[data-hb-toggle],[data-hb-year]');
     if (!b) return;
     const ds = b.dataset;
@@ -209,7 +229,7 @@ export function mountSideHabit(root, rerender) {
     else if (ds.hbYear) st.y += Number(ds.hbYear);
     else if (ds.hbMonth) { const n = st.m + Number(ds.hbMonth); st.y += Math.floor(n / 12); st.m = (n + 12) % 12; }
     else if (ds.hbToggle) {
-      const k = todayKey();
+      const k = selDay();
       update(dd => { const log = dd.habitLog[ds.hbToggle] ||= {}; if (log[k]) delete log[k]; else log[k] = true; });
     }
     rerender();
