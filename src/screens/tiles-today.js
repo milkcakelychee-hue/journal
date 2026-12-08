@@ -15,7 +15,6 @@ const ICONS = {
 const TILES = [
   { id: 'habit', label: 'Habit วันนี้', go: 'habit' },
   { id: 'health', label: 'สุขภาพวันนี้', go: 'health' },
-  { id: 'note', label: 'Quick note', go: 'quicknote' },
   { id: 'photo', label: 'หนึ่งวันหนึ่งภาพ', go: 'photo' },
   { id: 'journal', label: 'บันทึก', go: 'journal' },
 ];

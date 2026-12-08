@@ -11,7 +11,6 @@ import { renderTodoCard, bindTodo } from './todo.js';
 import { renderEventsToday } from './events-today.js';
 import { renderTilesToday } from './tiles-today.js';
 import { renderMoodCard, bindMood } from './mood-today.js';
-import { openQuickNote, renderQuickNotesToday } from './quicknote.js';
 import { upcoming, impNoteHtml } from '../lib/important.js';
 import { DAYS_SHORT, MONTHS, MONTHS_SHORT, toKey, todayKey, weekOf, monthYear } from '../lib/date-th.js';
 
@@ -78,7 +77,6 @@ export function renderToday() {
     ${renderEventsToday()}
     ${renderTilesToday()}
     <div id="mood-slot">${renderMoodCard()}</div>
-    <div id="qn-slot">${renderQuickNotesToday()}</div>
   </div>`;
 }
 
@@ -96,8 +94,6 @@ export function mountToday(root, rerender) {
   root.addEventListener('click', e => {
     if (e.target.closest('[data-go],a[href$="/today"]')) backY = scrollY;
     const go = e.target.closest('[data-go]')?.dataset.go;
-    const redrawQn = () => { root.querySelector('#qn-slot').innerHTML = renderQuickNotesToday(); };
-    if (go === 'quicknote') openQuickNote(redrawQn);
     if (go === 'health') { resetSideHealth(); location.hash = 'sides/health/today'; return; }
     if (go === 'habit') { resetSideHabit(); location.hash = 'sides/habit/today'; return; }
     if (go === 'photo') { resetSidePhoto(); location.hash = 'sides/photo/today'; return; }
@@ -107,7 +103,5 @@ export function mountToday(root, rerender) {
     if (e.target.closest('[data-wfh-add]')) { openWfhSheet(rerender, todayKey()); return; }
     const ea = e.target.closest('[data-event-add],[data-event-open]');
     if (ea) { openEventSheet(ea.dataset.eventOpen ? { id: ea.dataset.eventOpen } : { date: todayKey() }, rerender); return; }
-    const qe = e.target.closest('[data-qn-edit]')?.dataset.qnEdit;
-    if (qe) openQuickNote(redrawQn, qe);
   });
 }
