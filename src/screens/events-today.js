@@ -30,7 +30,7 @@ export function renderEventsSection({ key, title, sub = '', empty, after = '' })
     const chips = [e.categoryId && c.id ? chip(catIcon(c, 12), c.name, c) : '', ...people.map(p => chip(PERSON, p.name, c)), place ? chip(PIN, place.name, c) : ''].join('');
     return `<div class="ev-card"><div class="ev-bar" style="background:${c.accent}"></div>
       <button type="button" class="ev-btn" data-event-open="${e.id}">
-        <span class="ev-top"><span class="ev-title">${esc(e.title)}</span><span class="ev-time">${e.time || 'ทั้งวัน'}</span></span>
+        <span class="ev-top"><span class="ev-title">${esc(e.title)}</span><span class="ev-time">${e.time ? (e.endTime ? `${e.time}–${e.endTime}` : e.time) : 'ทั้งวัน'}</span></span>
         ${chips ? `<span class="ev-chips">${chips}</span>` : ''}
       </button></div>`;
   }).join('')}${after}</div>` : `<div class="ev-empty">${empty}</div>${after ? `<div class="ev-list">${after}</div>` : ''}`;

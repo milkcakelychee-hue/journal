@@ -28,8 +28,8 @@ export function openEventSheet({ date, id }, onSaved) {
   const d = getData();
   const old = id ? d.events.find(e => e.id === id) : null;
   const f = old
-    ? { title: old.title, startDate: old.startDate, endDate: old.endDate || old.startDate, time: old.time || null, categoryId: old.categoryId || null, peopleIds: [...(old.peopleIds || [])], placeId: old.placeId || null }
-    : { title: '', startDate: date || todayKey(), endDate: date || todayKey(), time: null, categoryId: null, peopleIds: [], placeId: null };
+    ? { title: old.title, startDate: old.startDate, endDate: old.endDate || old.startDate, time: old.time || null, endTime: old.endTime || null, categoryId: old.categoryId || null, peopleIds: [...(old.peopleIds || [])], placeId: old.placeId || null }
+    : { title: '', startDate: date || todayKey(), endDate: date || todayKey(), time: null, endTime: null, categoryId: null, peopleIds: [], placeId: null };
   let wheel = false;
   let view = 'form'; // form | cat | catnew | person | personnew | place | placenew | date
   let rg = null; // ร่างช่วงวัน { startDate, endDate, edit: 'startDate'|'endDate', y, m }
@@ -133,7 +133,10 @@ export function openEventSheet({ date, id }, onSaved) {
       <div class="ea-row">${dateField('startDate', 'วันเริ่ม')}${dateField('endDate', 'วันจบ')}</div>
       <div><div class="ea-sw-row"><div><div class="ea-sw-t">กำหนดเวลา</div><div class="ea-sw-s">${on ? 'ตั้งเวลาให้กิจกรรม' : 'ปิดไว้ = ทั้งวัน'}</div></div>
         <button type="button" role="switch" aria-checked="${on}" aria-label="กำหนดเวลา" class="ea-sw${on ? ' on' : ''}" data-ea-switch><span></span></button></div>
-        ${on ? `<div style="margin-top:6px"><button type="button" class="ea-time${wheel ? ' open' : ''}" aria-label="เวลา" data-ea-time><span class="ea-ico">${CLOCK}</span><span style="flex:1">${f.time}</span><span class="ea-chev">${CHEV}</span></button></div>${wheel ? timeWheelHtml('') : ''}` : ''}</div>
+        ${on ? `<div class="ea-row" style="margin-top:6px">
+          <div style="flex:1"><div class="ea-lab">เริ่ม</div><button type="button" class="ea-time${wheel === 'start' ? ' open' : ''}" aria-label="เวลาเริ่ม" data-ea-time="start"><span class="ea-ico">${CLOCK}</span><span style="flex:1" data-ea-tv="start">${f.time}</span><span class="ea-chev">${CHEV}</span></button></div>
+          <div style="flex:1"><div class="ea-lab">ถึง</div><button type="button" class="ea-time${wheel === 'end' ? ' open' : ''}${f.endTime ? '' : ' ea-time-none'}" aria-label="เวลาจบ" data-ea-time="end"><span class="ea-ico">${CLOCK}</span><span style="flex:1" data-ea-tv="end">${f.endTime || 'ไม่ระบุ'}</span><span class="ea-chev">${CHEV}</span></button></div></div>
+          ${wheel ? timeWheelHtml(wheel === 'end' ? 'ไม่ระบุเวลาจบ' : '') : ''}` : ''}</div>
       <div class="ea-tiles">${cat ? tile('cat', `<span style="display:flex;height:30px;align-items:center">${catIcon(cat, 26)}</span>`, 'หมวด', cat.name, catColor(cat).tile) : tile('cat', T_CAT, 'หมวด')}${tile('person', T_PER, 'คน', ppl)}${tile('place', T_PLC, 'ที่', plc?.name)}</div>
     </div>
     <div class="${old ? 'btn-row' : ''}" style="margin-top:16px">${old ? '<button type="button" class="btn-secondary" data-ea-del>ลบ</button>' : ''}<button type="button" class="btn-primary" data-ea-save>บันทึก</button></div>`;
@@ -159,8 +162,9 @@ export function openEventSheet({ date, id }, onSaved) {
         render();
         if (view !== 'form') return;
         if (wheel) {
-          el.querySelector('.tw-clear')?.remove();
-          mountTimeWheel(el, f.time, v => { f.time = v; const s = el.querySelector('[data-ea-time] span:nth-child(2)'); if (s) s.textContent = v; });
+          if (wheel === 'start') el.querySelector('.tw-clear')?.remove();
+          const key = wheel === 'end' ? 'endTime' : 'time';
+          mountTimeWheel(el, f[key], v => { f[key] = v; const s = el.querySelector(`[data-ea-tv="${wheel}"]`); if (s) s.textContent = v; el.querySelector('[data-ea-time="end"]')?.classList.toggle('ea-time-none', !f.endTime); });
         }
       };
       el.addEventListener('input', e => {
@@ -188,10 +192,16 @@ export function openEventSheet({ date, id }, onSaved) {
           if (!getData()[key].length) go(key === 'people' ? 'person' : 'place'); else rerender();
           return;
         }
+        if (e.target.closest('[data-tw-clear]') && wheel === 'end') { f.endTime = null; wheel = false; rerender(); return; }
         const b = e.target.closest('[data-ea-switch],[data-ea-time],[data-ea-save],[data-ea-del],[data-ea-pick],[data-ea-cat],[data-ea-catnew],[data-cn-color],[data-cn-icon],[data-cn-save],[data-ea-person],[data-ea-personnew],[data-ea-pdone],[data-pn-save],[data-ea-place],[data-ea-placenew],[data-pl-save],[data-ea-date],[data-dr-day],[data-dr-month],[data-dr-ok]');
         if (!b) return;
-        if (b.dataset.eaSwitch !== undefined) { f.time = f.time ? null : '09:00'; wheel = !!f.time; rerender(); }
-        else if (b.dataset.eaTime !== undefined) { wheel = !wheel; rerender(); }
+        if (b.dataset.eaSwitch !== undefined) { f.time = f.time ? null : '09:00'; if (!f.time) f.endTime = null; wheel = f.time ? 'start' : false; rerender(); }
+        else if (b.dataset.eaTime !== undefined) {
+          const w = b.dataset.eaTime || 'start';
+          // เปิดเวลาจบครั้งแรก = เริ่มที่ 1 ชั่วโมงหลังเวลาเริ่ม (บลูขอ 8 ธ.ค. 2569)
+          if (w === 'end' && !f.endTime && wheel !== 'end') { const [h, m] = f.time.split(':').map(Number); f.endTime = `${String(Math.min(23, h + 1)).padStart(2, '0')}:${String(m).padStart(2, '0')}`; }
+          wheel = wheel === w ? false : w; rerender();
+        }
         else if (b.dataset.eaPick === 'cat') { wheel = false; go('cat'); }
         else if (b.dataset.eaCat !== undefined) { f.categoryId = b.dataset.eaCat || null; go('form'); }
         else if (b.dataset.eaCatnew !== undefined) { cn = { name: '', color: 0, icon: 7 }; go('catnew'); }
