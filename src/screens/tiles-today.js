@@ -13,7 +13,6 @@ const ICONS = {
 };
 // go = ปลายทางเมื่อแตะป้าย
 const TILES = [
-  { id: 'habit', label: 'Habit วันนี้', go: 'habit' },
   { id: 'health', label: 'สุขภาพวันนี้', go: 'health' },
   { id: 'photo', label: 'หนึ่งวันหนึ่งภาพ', go: 'photo' },
   { id: 'journal', label: 'บันทึก', go: 'journal' },

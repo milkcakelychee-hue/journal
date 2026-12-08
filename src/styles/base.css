@@ -1168,3 +1168,19 @@ button.wk-day:not(.today) { background: none; }
 .hb-wk .wk-day.past:not(.today) { color: #A3A3A9; } /* วันที่ผ่านมา = จาง แต่ยังกดได้ */
 .hb-wk button.wk-day:disabled { color: #D1D1D6; opacity: 1; }
 .ea-time-none span:nth-child(2) { color: var(--muted); }
+/* Habit วันนี้ บนหน้าวันนี้ (บลูขอ 8 ธ.ค. 2569) */
+.ht-cnt { font-family: var(--font-body); font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 4px; }
+.ht-card { padding: 4px 14px; }
+.ht-row { display: flex; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid #F0F0F2; }
+.ht-row:first-child { border-top: 0; }
+.ht-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.ht-name { flex: 1; min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+.ht-q { margin-left: 6px; font-size: 11px; color: var(--muted); background: var(--gray-soft); border-radius: 6px; padding: 1px 6px; vertical-align: 1px; }
+.ht-row .hb-chk { margin: -4px -8px -4px 0; }
+.ht-more { display: block; text-align: center; padding: 10px 0 8px; border-top: 1px solid #F0F0F2; font-size: 14px; color: var(--ink); text-decoration: none; }
+.ht-row.done .ht-name { color: #A3A3A9; text-decoration: line-through; text-decoration-color: #C7C7CC; }
+.ht-row.done .ht-dot { opacity: .4; }
+.ht-7 { display: flex; gap: 3px; flex: none; }
+.ht-7 i { width: 9px; height: 9px; border-radius: 2.5px; box-sizing: border-box; box-shadow: inset 0 0 0 1px #E3E3E8; }
+.ht-7 i[style] { box-shadow: none; }
+.ht-7 i.t { outline: 1px solid #A3A3A9; outline-offset: 1px; }

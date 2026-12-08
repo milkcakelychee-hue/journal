@@ -3,6 +3,7 @@ import { resetSideHealth } from './side-health.js';
 import { resetSideHabit } from './side-habit.js';
 import { openEventSheet } from './event-sheet.js';
 import { resetSideJournal } from './side-journal.js';
+import { renderHabitToday, bindHabitToday } from './habit-today.js';
 import { openHolidaySheet, openWfhSheet, holidaysOn, isWfh } from './holiday-sheet.js';
 import { tagRow } from './calendar.js';
 // หน้าวันนี้ · บอร์ด Main
@@ -76,6 +77,7 @@ export function renderToday() {
     <div id="todo-slot">${renderTodoCard()}</div>
     ${renderEventsToday()}
     ${renderTilesToday()}
+    ${renderHabitToday()}
     <div id="mood-slot">${renderMoodCard()}</div>
   </div>`;
 }
@@ -83,6 +85,7 @@ export function renderToday() {
 // กลับจากหน้าย่อย → เลื่อนไปตำแหน่งเดิมของหน้าวันนี้ (บลูขอ 26 พ.ย. 2569)
 let backY = null;
 export function mountToday(root, rerender) {
+  bindHabitToday(root);
   if (backY != null) { const y = backY; backY = null; requestAnimationFrame(() => scrollTo(0, y)); }
   const slot = () => root.querySelector('#todo-slot');
   bindTodo(root, () => { slot().innerHTML = renderTodoCard(); });
